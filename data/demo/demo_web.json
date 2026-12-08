@@ -1,0 +1,17 @@
+{
+  "total_pkts": 3420,
+  "summary": "本次共分析 3420 个数据包，发现 2 条严重(Critical)级威胁。检测到大量的应用层攻击特征，包含 SQL 注入与命令注入，Web服务器面临极高风险。",
+  "proto_json": [{"name": "TCP", "value": 3200}],
+  "src_ip_json": [{"name": "45.33.12.9", "value": 2000}],
+  "dst_ip_json": [{"name": "192.168.1.100", "value": 3420}],
+  "port_json": [{"name": "80", "value": 2800}],
+  "size_json": [{"name": "400-599", "value": 2000}],
+  "alerts": [
+    {"rule": "Web SQL 注入", "src_ip": "45.33.12.9", "stage": "Initial Access", "severity": "Critical", "intel": "恶意扫描源"},
+    {"rule": "Web 命令注入", "src_ip": "45.33.12.9", "stage": "Execution", "severity": "Critical", "intel": "恶意扫描源"}
+  ],
+  "sample_rows": [
+    ["45.33.12.9", "54321", "192.168.1.100", "80", "TCP", 450, "www.victim.com", "/login.php?id=1' UNION SELECT", "-"],
+    ["45.33.12.9", "54323", "192.168.1.100", "80", "TCP", 510, "www.victim.com", "/ping.php?ip=127.0.0.1;cat", "-"]
+  ]
+}

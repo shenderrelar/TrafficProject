@@ -1,0 +1,20 @@
+{
+  "total_pkts": 5820,
+  "summary": "本次共分析 5820 个数据包，发现 6 条威胁告警。其中包含 3 条严重(Critical)级威胁（如 Web SQL 注入）。建议安全人员立即介入，排查相关资产并进行阻断封禁。",
+  "proto_json": [{"name": "TCP", "value": 3500}, {"name": "UDP", "value": 1200}, {"name": "ICMP", "value": 1000}],
+  "src_ip_json": [{"name": "192.168.56.10", "value": 3200}, {"name": "10.0.0.99", "value": 1500}],
+  "dst_ip_json": [{"name": "192.168.1.5", "value": 4000}],
+  "port_json": [{"name": "80", "value": 2500}, {"name": "445", "value": 800}],
+  "size_json": [{"name": "0-199", "value": 3000}, {"name": "200-399", "value": 1500}],
+  "alerts": [
+    {"rule": "高危端口扫描", "src_ip": "192.168.56.10", "stage": "Reconnaissance", "severity": "Critical", "intel": "恶意扫描源"},
+    {"rule": "SSH/RDP 暴力破解", "src_ip": "10.0.0.99", "stage": "Credential Access", "severity": "High", "intel": "已知恶意C2节点"},
+    {"rule": "Web SQL 注入", "src_ip": "192.168.56.10", "stage": "Initial Access", "severity": "Critical", "intel": "恶意扫描源"},
+    {"rule": "Web XSS 攻击", "src_ip": "10.0.0.99", "stage": "Execution", "severity": "High", "intel": "已知恶意C2节点"},
+    {"rule": "TCP SYN Flood", "src_ip": "10.0.0.99", "stage": "Impact", "severity": "Critical", "intel": "未知"}
+  ],
+  "sample_rows": [
+    ["192.168.56.10", "54321", "192.168.1.5", "80", "TCP", 400, "www.victim.com", "/login.php?id=1'", "-"],
+    ["10.0.0.99", "12345", "192.168.1.5", "80", "TCP", 350, "www.victim.com", "/search?q=<script>", "-"]
+  ]
+}

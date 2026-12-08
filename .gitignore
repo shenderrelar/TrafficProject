@@ -1,0 +1,71 @@
+# ============================================
+# TrafficProject —— .gitignore
+# 只忽略运行时/临时/敏感数据，保留项目本身
+# ============================================
+
+# 🔐 【最高优先级】敏感配置 —— 绝对不能提交！
+.env
+.env.local
+.env.*.local
+
+# 🐍 Python 编译缓存
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# 📦 虚拟环境（每个人本地自己装）
+venv/
+env/
+.venv/
+
+# 📁 运行时数据目录（每个人本地运行自己会生成）
+# —— 用户上传的 pcap 文件（泄露 = 泄露你的网络结构）
+data/offline/*.pcap
+data/offline/*.pcapng
+data/offline/*.cap
+
+# —— 实时监控快照
+data/realtime/*.pcap
+
+# —— AI 临时缓存 + Word 报告（生成后即删的临时文件）
+data/reports/ai_*.json
+data/reports/report_*.docx
+data/reports/~$*
+
+# —— SQLite 持久化数据库（个人历史记录）
+data/traffic.db
+
+# —— 审计日志
+data/audit.log
+
+# 💻 IDE 配置（每个人 IDE 不一样）
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# 🖥️ 操作系统垃圾
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# 🧪 测试/覆盖率（CI 自己跑）
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.eggs/
+*.egg-info/
+
+# ✅ ============================================
+# ✅ 以下文件【必须】保留在 Git 里（不要忽略）
+# ============================================
+# .env.example       —— 环境变量模板（新人 clone 后参考这个填）
+# requirements.txt   —— 依赖清单
+# rules.json         —— 检测规则（项目配置）
+# whitelist.json     —— 白名单
+# blacklist.json     —— 黑名单
+# data/demo/*.json   —— 沙箱演示数据（项目自带，clone 下来就能跑）
+# data/demo/*.pcap   —— 演示用的 PCAP 样本

@@ -1,0 +1,26 @@
+{
+  "syn_flood_pps": 500,
+  "ssh_brute_threshold": 15,
+  "port_scan_threshold": 3,
+  "icmp_size_threshold": 1480,
+  "signatures": [
+    {
+      "name": "Web SQL 注入",
+      "severity": "Critical",
+      "proto": "HTTP",
+      "pattern": "(UNION\\s+SELECT|SELECT.*FROM|OR\\s+1=1|SLEEP\\()"
+    },
+    {
+      "name": "Web XSS 攻击",
+      "severity": "High",
+      "proto": "HTTP",
+      "pattern": "(<script.*?>|javascript:|onerror\\s*=)"
+    },
+    {
+      "name": "Web 命令注入",
+      "severity": "Critical",
+      "proto": "HTTP",
+      "pattern": "(;cat\\s+|/bin/sh|\\|whoami)"
+    }
+  ]
+}

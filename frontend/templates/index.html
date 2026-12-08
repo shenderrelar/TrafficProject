@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>轻量化 PCAP 流量威胁研判平台</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+</head>
+<body>
+    <!-- 顶部导航 -->
+    <header class="header">
+        <div class="logo" onclick="showView('home')" style="cursor: pointer;">🛡️ 轻量化 PCAP 流量威胁研判平台</div>
+        <div class="header-right">
+            <div id="modeIndicator" class="status-badge offline"><span>📁</span> 导航模式</div>
+            <button class="btn btn-ghost" onclick="showRules()">⚙️ 配置中心</button>
+        </div>
+    </header>
+
+    <!-- ================= 1. 首页 ================= -->
+    <div id="view-home" class="view active container animate-fade">
+        <div class="home-grid">
+            <div class="home-card" onclick="showView('offline')">
+                <div class="icon">📁</div><h2>PCAP 解析</h2><p>上传离线抓包文件<br>提取元数据与威胁研判</p>
+                <button class="btn btn-primary">进入模块</button>
+            </div>
+            <div class="home-card" onclick="showView('realtime')">
+                <div class="icon">📡</div><h2>实时监控</h2><p>监听网卡流量数据<br>实时抓取与拦截告警</p>
+                <button class="btn btn-danger">进入模块</button>
+            </div>
+            <div class="home-card" onclick="showView('demo')">
+                <div class="icon">🧪</div><h2>沙箱演示</h2><p>加载预置的高危攻击样本<br>快速预览平台核心能力</p>
+                <button class="btn btn-warning">进入模块</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= 2. 离线解析 ================= -->
+    <div id="view-offline" class="view container animate-fade">
+        <button class="btn btn-default" onclick="showView('home')">← 返回主页</button>
+        <div class="card" style="margin-top: 20px; text-align: center; padding: 40px;">
+            <h2 style="margin-bottom: 20px; color: var(--accent);">离线 PCAP 文件解析</h2>
+            <input type="file" id="fileInput" style="display:none;" onchange="uploadFile()">
+            <button class="btn btn-primary" style="font-size: 16px; padding: 12px 30px;" onclick="document.getElementById('fileInput').click()">📁 选择 PCAP 文件上传</button>
+            <p id="uploadStatus" style="margin-top: 15px; color: var(--warning);"></p>
+        </div>
+        <div class="card table-card" style="margin-top: 20px;">
+            <h3 class="card-title">离线历史记录</h3>
+            <div class="table-wrapper">
+                <table id="offlineTable">
+                    <thead><tr><th>文件名</th><th>状态</th><th>风险等级</th><th>操作</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= 3. 实时监控 ================= -->
+    <div id="view-realtime" class="view container animate-fade">
+        <button class="btn btn-default" onclick="showView('home')">← 返回主页</button>
+        <div class="card" style="margin-top: 20px; display: flex; justify-content: space-between; align-items: center; border-left: 4px solid var(--danger);">
+            <div>
+                <h2 style="color: var(--danger);">实时网卡监控控制台</h2>
+                <p style="color: var(--text-sub); margin-top: 5px;">点击开启后系统将开始监听网卡，可随时暂停或停止并保存快照。</p>
+            </div>
+            <div style="display: flex; gap: 10px; align-items: center;">
+                <!-- 🔧 网卡选择下拉框（id 必须是 ifaceSelect，rt_state.js 里 loadIfaces/getElementById 用这个 id） -->
+                <label for="ifaceSelect" style="font-size: 13px; color: var(--text-sub);">监听网卡：</label>
+                <select id="ifaceSelect" style="padding: 6px 10px; border: 1px solid var(--border); border-radius: 4px; font-size: 13px; min-width: 200px;">
+                    <option value="">加载中...</option>
+                </select>
+                <button id="btnStartRt" class="btn btn-danger" onclick="startRealtime()">▶️ 开始监控</button>
+                <button id="btnPauseRt" class="btn btn-default" style="display:none;" onclick="pauseRealtime()">⏸️ 暂停监控</button>
+                <button id="btnResumeRt" class="btn btn-primary" style="display:none;" onclick="resumeRealtime()">⏯️ 继续监控</button>
+                <button id="btnRestartRt" class="btn btn-warning" style="display:none;" onclick="restartRealtime()">🔄 重新开始</button>
+                <button id="btnStopRt" class="btn btn-danger" style="display:none;" onclick="stopRealtime()">⏹️ 停止并保存</button>
+            </div>
+        </div>
+
+        <div class="grid-3" style="margin-top: 20px;">
+            <div class="card" style="height: 200px; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+                <div id="rt-gauge" style="width: 100%; max-width: 260px; height: 180px;"></div>
+            </div>
+            <div class="card" style="height: 200px; display: flex; flex-direction: column; justify-content: center; align-items: center;">
+                <h3 style="color: var(--text-sub); margin-bottom: 10px;">实时速率</h3>
+                <div style="font-size: 28px; font-weight: bold; color: var(--accent);" id="rt-pps">0 PPS</div>
+                <div style="font-size: 20px; font-weight: bold; color: var(--success); margin-top: 10px;" id="rt-bps">0 Mbps</div>
+            </div>
+            <div class="card" style="height: 200px; display: flex; flex-direction: column; justify-content: center; align-items: center;">
+                <h3 style="color: var(--text-sub); margin-bottom: 10px;">当前并发会话</h3>
+                <div style="font-size: 36px; font-weight: bold; color: var(--warning);" id="rt-flows">0</div>
+            </div>
+        </div>
+
+        <div class="grid-2">
+            <div class="card chart-card"><div id="rt-proto" class="chart-box" style="height: 250px;"></div></div>
+            <div class="card chart-card"><div id="rt-topip" class="chart-box" style="height: 250px;"></div></div>
+        </div>
+        <div class="grid-2">
+            <div class="card table-card" style="height: 290px;">
+                <h4 class="card-title" style="color: var(--danger);">🚨 实时威胁截获列表</h4>
+                <div class="table-wrapper" style="height: 210px;">
+                    <table id="rt-table">
+                        <thead><tr><th>时间戳</th><th>源IP</th><th>攻击规则</th><th>等级</th></tr></thead>
+                        <tbody><tr><td colspan="4" style="text-align:center; color:var(--text-sub);">等待开启...</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="card table-card" style="height: 290px;">
+                <h4 class="card-title" style="color: var(--accent);">🌐 实时 HTTP 访问日志</h4>
+                <div id="rt-http-log" style="font-family: monospace; font-size: 13px; height: 210px; overflow-y: auto; padding: 10px; background: #fafafa; border: 1px solid var(--border); border-radius: 4px;">
+                    <div style="color: var(--text-sub);">等待监听...</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card table-card" style="margin-top: 20px;">
+            <h3 class="card-title">实时快照历史记录</h3>
+            <div class="table-wrapper">
+                <table id="realtimeTable">
+                    <thead><tr><th>文件名</th><th>状态</th><th>风险等级</th><th>操作</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= 4. 沙箱演示 ================= -->
+    <div id="view-demo" class="view container animate-fade">
+        <button class="btn btn-default" onclick="showView('home')">← 返回主页</button>
+        <div class="card table-card" style="margin-top: 20px;">
+            <h3 class="card-title">可用沙箱样本列表</h3>
+            <div class="table-wrapper">
+                <table>
+                    <thead><tr><th>样本名称</th><th>描述</th><th>操作</th></tr></thead>
+                    <tbody id="demoList"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= 5. 结果展示大屏 ================= -->
+    <div id="view-result" class="view container animate-fade">
+        <div class="dashboard-header" style="margin-top: 20px;">
+            <div style="display: flex; align-items: center; gap: 15px;">
+                <button class="btn btn-default" onclick="goBack()">← 返回上一页</button>
+                <h2 id="resultTitle" class="dashboard-title"></h2>
+            </div>
+            <button class="btn btn-primary" onclick="downloadReport()">📄 下载 Word 研判报告</button>
+        </div>
+        
+        <div id="alertBanner" class="alert-banner alert-info"><span>ℹ️</span> 研判完成</div>
+        
+        <!-- 态势总结 + AI 三大模块 -->
+        <div style="display:grid; grid-template-columns:1fr; gap:16px; margin-bottom:20px;">
+            
+            <!-- ① 规则命中研判（自动生成，不用 AI） -->
+            <div class="card" style="border-left:4px solid #1890ff; background:#e6f7ff;">
+                <h4 style="color:#1890ff; margin-bottom:12px;">🛡️ 规则命中研判</h4>
+                <div id="ruleJudgementBox">
+                    <p style="color:#999;">正在分析规则命中的威胁...</p>
+                </div>
+            </div>
+
+            <!-- ② AI 自主漏检检测（自动触发，不需要按钮） -->
+            <div class="card" style="border-left:4px solid #faad14; background:#fffbe6;">
+                <h4 style="color:#fa8c16; margin-bottom:12px;">🤖 AI 自主威胁检测（规则漏检兜底）</h4>
+                <div id="ai-detect-box" style="color:#888;">
+                    AI 正在从流量样本中自主检测规则没覆盖的攻击模式...
+                </div>
+            </div>
+
+            <!-- ③ AI 问答窗口 -->
+            <div class="card" style="border-left:4px solid #722ed1; background:#f9f0ff;">
+                <h4 style="color:#722ed1; margin-bottom:12px;">💬 AI 智能问答（关于这份流量你可以问）</h4>
+                <div id="ai-chat-history" style="max-height:250px; overflow-y:auto; padding:8px; background:#fff; border-radius:6px; border:1px solid #e9d5ff; margin-bottom:10px;">
+                    <div style="color:#bbb; text-align:center; padding:20px;">还没开始对话，试试问：「这份流量里有 Web 漏洞吗？」「攻击源 IP 怎么封禁？」</div>
+                </div>
+                <div style="display:flex; gap:8px;">
+                    <input type="text" id="ai-chat-input" placeholder="问 AI 任何关于这份流量的问题..." 
+                           style="flex:1; padding:8px 12px; border:1px solid #d3adf7; border-radius:6px; font-size:13px; outline:none;"
+                           onkeydown="if(event.key==='Enter') askAI()">
+                    <button class="btn" style="background:#722ed1; color:#fff; border:none; padding:8px 16px; border-radius:6px; cursor:pointer;" onclick="askAI()">发送</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 切换 -->
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('visual')">📊 流量统计可视化</div>
+            <div class="tab" onclick="switchTab('dpi')">🛡️ DPI解析与攻击链</div>
+        </div>
+
+        <!-- Tab 1: 流量可视化 -->
+        <div id="tab-visual" class="tab-content active">
+            <div class="grid-2">
+                <div class="card chart-card" style="height: 350px;"><div id="proto-chart" style="width:100%; height:100%;"></div></div>
+                <div class="card chart-card" style="height: 350px;"><div id="size-chart" style="width:100%; height:100%;"></div></div>
+            </div>
+            <div class="grid-1">
+                <div class="card chart-card" style="height: 300px;"><div id="src-chart" style="width:100%; height:100%;"></div></div>
+                <div class="card chart-card" style="height: 300px;"><div id="dst-chart" style="width:100%; height:100%;"></div></div>
+                <div class="card chart-card" style="height: 300px;"><div id="port-chart" style="width:100%; height:100%;"></div></div>
+            </div>
+        </div>
+
+        <!-- Tab 2: DPI 与告警 -->
+        <div id="tab-dpi" class="tab-content">
+            <div class="card chart-card" style="margin-top: 20px; height: 350px;">
+                <h4 class="card-title">攻击链 Timeline (MITRE ATT&CK)</h4>
+                <div id="timeline-chart" style="width:100%; height:280px;"></div>
+            </div>
+
+            <div class="card table-card" style="margin-top: 20px;">
+                <h4 class="card-title">威胁告警列表 (已降噪)</h4>
+                <div class="table-wrapper" style="max-height: 300px;">
+                    <table id="alertDetailTable">
+                        <thead><tr><th>规则</th><th>源IP</th><th>阶段</th><th>等级</th><th>情报</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card table-card" style="margin-top: 20px; margin-bottom: 40px;">
+                <h4 class="card-title">
+                    流量元数据与溯源明细 
+                    <input type="text" id="searchInput" placeholder="搜索 IP/端口/域名..." onkeyup="filterTable()" class="search-box">
+                </h4>
+                <div class="table-wrapper" style="max-height: 400px;">
+                    <table id="sampleTable">
+                        <thead><tr><th>源IP</th><th>目的IP</th><th>目的端口</th><th>协议</th><th>HTTP Host / DNS域名</th><th>URI</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= 配置弹窗 ================= -->
+    <div id="rulesModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">⚙️ 核心规则配置 + AI 漏检兜底</div>
+            <div class="modal-body">
+                <p style="font-size:12px;color:#888;margin-bottom:10px;">
+                    🔒 规则引擎只处理确定性威胁（黑名单/SYN Flood/Ping of Death）。<br>
+                    🤖 SSH暴破/端口扫描/ICMP Flood/TCP标志位异常/Web漏洞 由 AI 从流量样本自主检测。
+                </p>
+                <div class="grid-2">
+                    <div><label>SYN Flood 阈值 (包/秒)</label><input type="number" id="ruleSyn"></div>
+                    <div><label>ICMP 大包阈值 (字节)</label><input type="number" id="ruleIcmp"></div>
+                </div>
+                <label>白名单 (逗号分隔)</label><textarea id="ruleWhite" rows="2"></textarea>
+                <label>黑名单 (逗号分隔)</label><textarea id="ruleBlack" rows="2"></textarea>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-default" onclick="closeRules()">取消</button>
+                <button class="btn btn-primary" onclick="saveRules()">保存并热更新</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 引入拆分后的 JS 模块 (顺序极其重要) -->
+    <script src="/static/js/api.js"></script>
+    <script src="/static/js/charts.js"></script>
+    <script src="/static/js/render.js"></script>
+    <script src="/static/js/rt_state.js"></script>
+    <script src="/static/js/main.js"></script>
+</body>
+</html>

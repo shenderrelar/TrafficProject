@@ -1,0 +1,13 @@
+{
+  "total_pkts": 1250,
+  "summary": "本次共分析 1250 个数据包。系统未检测到已知威胁特征，当前网络流量平稳，业务运行正常。",
+  "proto_json": [{"name": "TCP", "value": 800}, {"name": "UDP", "value": 400}],
+  "src_ip_json": [{"name": "192.168.1.5", "value": 600}],
+  "dst_ip_json": [{"name": "114.114.114.114", "value": 400}],
+  "port_json": [{"name": "53", "value": 500}, {"name": "443", "value": 400}],
+  "size_json": [{"name": "0-199", "value": 800}],
+  "alerts": [],
+  "sample_rows": [
+    ["192.168.1.5", "5000", "8.8.8.8", "53", "UDP", 120, "-", "-", "www.google.com"]
+  ]
+}
