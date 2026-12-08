@@ -59,13 +59,21 @@ class AIAnalyzer:
             ],
             "temperature": 0.3
         }
+
         try:
             resp = requests.post(self.api_url, headers=headers, json=payload, timeout=25)
+            resp.raise_for_status()
             return resp.json()["choices"][0]["message"]["content"]
-        except Exception as e:
-            print(f"[AI] 调用失败: {e}")
+        except requests.exceptions.HTTPError as e:
+            # 🔐 脱敏：不打印完整响应，防止 API 错误信息泄露密钥
+            status = e.response.status_code if e.response else '?'
+            print(f"[AI] HTTP 错误 {status}（已脱敏）")
             return None
-
+        except Exception as e:
+            # 🔐 脱敏：不打印完整异常栈，只留类型
+            print(f"[AI] 调用失败: {type(e).__name__}（已脱敏）")
+            return None          
+        
     def analyze_async(self, filename, data):
         # 计算缓存
         cache_key = hashlib.md5((filename + json.dumps(data.get("alerts", []), sort_keys=True)).encode()).hexdigest()

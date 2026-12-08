@@ -56,7 +56,6 @@ class RulesEngine:
         except:
             self.rules = {"syn_flood_pps": 500, "ssh_brute_threshold": 15, "signatures": []}
         # 🔧 热加载时同步重编译 signatures 正则（之前漏了！）
-        import re
         self.compiled_signatures = [
             (re.compile(sig["pattern"], re.IGNORECASE), sig)
             for sig in self.rules.get("signatures", [])
@@ -213,49 +212,6 @@ class RulesEngine:
                 }
         return None
 
-    def check_tcp_flag_abnormal(self, src_ip, tcp_flags):
-        """
-        TCP 标志位异常检测 —— 可配置！rules.json 的 tcp_abnormal_flags 数组控制开关
-        """
-        enabled = self.rules.get("tcp_abnormal_flags", ["NULL", "XMAS", "FIN_SCAN", "SYN_FIN", "SYN_RST"])
-        if not enabled: return None
-        flags_upper = tcp_flags.upper() if tcp_flags else ''
-        if "NULL" in enabled and not flags_upper:
-            if not should_suppress("TCP NULL 扫描", src_ip):
-                return {"rule": "TCP NULL 扫描（无标志位）", "src_ip": src_ip, "severity": "Medium", "stage": "Reconnaissance"}
-        if "XMAS" in enabled and all(f in flags_upper for f in ['FIN', 'URG', 'PSH']):
-            if not should_suppress("TCP XMAS 扫描", src_ip):
-                return {"rule": "TCP XMAS 扫描（FIN+URG+PSH）", "src_ip": src_ip, "severity": "Medium", "stage": "Reconnaissance"}
-        if "SYN_FIN" in enabled and 'SYN' in flags_upper and 'FIN' in flags_upper:
-            if not should_suppress("TCP 畸形包 SYN+FIN", src_ip):
-                return {"rule": "TCP 畸形包（SYN+FIN 并存）", "src_ip": src_ip, "severity": "High", "stage": "Reconnaissance"}
-        if "SYN_RST" in enabled and 'SYN' in flags_upper and 'RST' in flags_upper:
-            if not should_suppress("TCP 畸形包 SYN+RST", src_ip):
-                return {"rule": "TCP 畸形包（SYN+RST 并存）", "src_ip": src_ip, "severity": "High", "stage": "Reconnaissance"}
-        if "FIN_SCAN" in enabled and 'FIN' in flags_upper and 'ACK' not in flags_upper:
-            if not should_suppress("TCP FIN 扫描", src_ip):
-                return {"rule": "TCP FIN 扫描（无 ACK 前置）", "src_ip": src_ip, "severity": "Medium", "stage": "Reconnaissance"}
-        return None
-
-    def check_arp_spoof(self, arp_ip, arp_mac):
-        """
-        ARP 欺骗检测 —— 可配置！rules.json 的 arp_spoof_mac_threshold 控制阈值
-        """
-        threshold = self.rules.get("arp_spoof_mac_threshold", 2)
-        if not arp_ip or not arp_mac: return None
-        if arp_ip not in self.arp_ip_macs:
-            self.arp_ip_macs[arp_ip] = set()
-        self.arp_ip_macs[arp_ip].add(arp_mac)
-        if len(self.arp_ip_macs[arp_ip]) >= threshold:
-            if not should_suppress("ARP 地址欺骗", arp_ip):
-                return {
-                    "rule": "ARP 地址欺骗检测",
-                    "src_ip": arp_ip,
-                    "severity": "Critical",
-                    "stage": "Credential Access",
-                    "intel": f"IP {arp_ip} 对应了 {len(self.arp_ip_macs[arp_ip])} 个不同 MAC"
-                }
-        return None
 
     def check_blacklist(self, src_ip, dst_ip):
         trigger_ip = src_ip if src_ip in self.blacklist else (dst_ip if dst_ip in self.blacklist else None)

@@ -1,6 +1,6 @@
 from flask import Blueprint, request, jsonify
 from werkzeug.utils import secure_filename
-import os, datetime, threading, json, random, string
+import datetime, json, os, random, string, threading
 from config import Config
 from core import analyzer
 

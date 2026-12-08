@@ -1,5 +1,5 @@
 from flask import Blueprint, request, jsonify, Response
-import json, time, os, datetime
+import json, time, os, datetime, traceback, re
 from config import Config
 from core import realtime, analyzer
 from core.analyzer import get_summary  # 复用 get_summary 生成智能摘要
@@ -9,7 +9,7 @@ realtime_bp = Blueprint('realtime', __name__)
 @realtime_bp.route("/api/realtime/ifaces")
 def list_ifaces():
     """列出本机网卡 —— 用 Windows 原生 API 拿友好名（以太网/WLAN）"""
-    import traceback, re
+
     try:
         from scapy.all import get_if_list, get_if_addr
         raw_list = get_if_list()

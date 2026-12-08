@@ -4,7 +4,7 @@ from config import Config
 from core import analyzer
 from core.ai import ai_analyzer
 from core.report_gen import display_name, generate_report
-from core.analyzer import get_summary  # 导入兜底函数
+
 
 config_bp = Blueprint('config', __name__)
 

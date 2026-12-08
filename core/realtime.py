@@ -220,7 +220,8 @@ class RealtimeAnalyzer:
                 print("[Realtime] 🛑 sniff 线程退出")
             except Exception as e:
                 print(f"[!] 实时抓包失败: {e}")
-                import traceback; traceback.print_exc()
+                import traceback
+                traceback.print_exc()
         
         threading.Thread(target=_sniff, daemon=True).start()
 
